@@ -1,6 +1,7 @@
 import {storage} from '/js/store.js';
 import {ticktickApi} from '/js/ticktickapi.js';
 import {oneClickTickTick, getSelectionInfo} from '/js/oneclickticktick.js';
+import {xbrowser} from '/js/browser-compat.js';
 
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/service-worker.js')
@@ -23,13 +24,13 @@ self.addEventListener('install', function(event) {
 
 
 // add context menu items
-chrome.runtime.onInstalled.addListener(function() {
-    chrome.contextMenus.create({
+xbrowser.runtime.onInstalled.addListener(function() {
+    xbrowser.contextMenus.create({
         id: 'OneClickTickTick',
         title: "Send page to TickTick",
-        contexts: ["page", "frame", "link", "editable", "video", "audio", "browser_action", "page_action", "image"]}
+        contexts: ["page", "frame", "link", "editable", "video", "audio", "action", "image"]}
     );
-    chrome.contextMenus.create({
+    xbrowser.contextMenus.create({
         id: 'OneClickTickTick' + 'Selection',
         title: "Send selection to TickTick",
         contexts: ["selection"]}
@@ -38,13 +39,13 @@ chrome.runtime.onInstalled.addListener(function() {
 
 
 // handle extension button click
-chrome.action.onClicked.addListener(function(tab) {
+xbrowser.action.onClicked.addListener(function(tab) {
     oneClickTickTick(tab);    
 });
 
 
 // listen to context menu
-chrome.contextMenus.onClicked.addListener(function(info, tab) {
+xbrowser.contextMenus.onClicked.addListener(function(info, tab) {
     if (info.menuItemId == 'OneClickTickTick' + 'Selection') {
         getSelectionInfo(info, tab, function(selection) {
             info.selectionText = selection;
@@ -57,7 +58,7 @@ chrome.contextMenus.onClicked.addListener(function(info, tab) {
 
 
 // communication with options page
-chrome.runtime.onMessage.addListener(function(message, sender, sendResponse) {
+xbrowser.runtime.onMessage.addListener(function(message, sender, sendResponse) {
     if (message.type === 'task') {
         oneClickTickTick(message.payload)
     } else if (message.type === 'login') {
