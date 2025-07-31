@@ -1,10 +1,11 @@
 import { storage } from '/js/store.js';
 import { ticktickApi } from '/js/ticktickapi.js';
+import { xbrowser, notifications } from '/js/browser-compat.js';
 
 
 async function getTabContentAsMarkdown(tab) {
     try {
-        var result = await chrome.scripting.executeScript({
+        var result = await xbrowser.scripting.executeScript({
             target: { tabId: tab.id },
             files: [
                 '/lib/readability-0.4.4.js',
@@ -31,7 +32,7 @@ async function getTabContentAsMarkdown(tab) {
 
 export async function oneClickTickTick(tab, contextInfo) {
     if (!await ticktickApi.authorized()) {
-        chrome.runtime.openOptionsPage();
+        xbrowser.runtime.openOptionsPage();
         return;
     }
 
@@ -118,7 +119,7 @@ export async function oneClickTickTick(tab, contextInfo) {
     }
 
     if (options.autoClose) {
-        chrome.tabs.remove(tab.id, function () { });
+        xbrowser.tabs.remove(tab.id, function () { });
     }
 
     try {
@@ -126,7 +127,7 @@ export async function oneClickTickTick(tab, contextInfo) {
 
         if (!response.ok) {
             if (response.status === 401) {
-                chrome.runtime.openOptionsPage();
+                xbrowser.runtime.openOptionsPage();
                 return;
             }
             throw new Error("An error occured during task creation: " + response.status);
@@ -144,8 +145,8 @@ export async function oneClickTickTick(tab, contextInfo) {
         };
 
         if (notification) {
-            notification.then(notId => {
-                chrome.notifications.update(notId, updatedContent);
+            notification.then(async notId => {
+                await notifications.update(notId, updatedContent);
             });
         } else {
             createNotification(null, updatedContent);
@@ -154,57 +155,59 @@ export async function oneClickTickTick(tab, contextInfo) {
         if (options.autoClose) {
             // try to recover the tab, only try it on the last session that was closed
             // otherwise it might restore an unrelated session
-            chrome.sessions.getRecentlyClosed({ maxResults: 1 }, function (sessions) {
+            xbrowser.sessions.getRecentlyClosed({ maxResults: 1 }, function (sessions) {
                 if (sessions.length > 0 && sessions[0].tab && sessions[0].tab.index === tab.index) {
-                    chrome.sessions.restore(sessions[0].tab.sessionId);
+                    xbrowser.sessions.restore(sessions[0].tab.sessionId);
                 }
             });
         }
     }
 }
 
-function createNotification(notificationId, options, taskPromise) {
-    return new Promise((resolve, reject) => {
-        chrome.notifications.create(notificationId, options, function (createdId) {
-            if (chrome.runtime.lastError) {
-                reject(chrome.runtime.lastError);
+async function createNotification(notificationId, options, taskPromise) {
+    try {
+        const createdId = await notifications.create(notificationId, options);
+
+        const handler = async function (id, buttonIndex) {
+            if (id != createdId) {
+                return;
             }
 
-            var handler = function (id, buttonIndex, retries) {
-                if (id != createdId) {
-                    return;
+            try {
+                const response = await taskPromise;
+                const data = await response.clone().json();
+                
+                if (buttonIndex === 0) {
+                    await xbrowser.tabs.create({ url: 'https://ticktick.com/webapp/#p/' + data.projectId + '/tasks/' + data.id });
+                    await notifications.clear(id);
+                } else if (buttonIndex === 1) {
+                    await ticktickApi.task.delete(data.projectId, data.id);
+                    await notifications.clear(id);
                 }
+            } catch (error) {
+                console.error('Notification handler error:', error);
+            }
 
-                taskPromise
-                    .then(response => response.clone().json())
-                    .then(data => {
-                        if (buttonIndex === 0) {
-                            chrome.tabs.create({ url: 'https://ticktick.com/webapp/#p/' + data.projectId + '/tasks/' + data.id });
-                            chrome.notifications.clear(id);
-                        } else if (buttonIndex === 1) {
-                            ticktickApi.task.delete(data.projectId, data.id);
-                            chrome.notifications.clear(id);
-                        }
-                    });
+            notifications.onButtonClicked.removeListener(handler);
+        };
 
-                chrome.notifications.onButtonClicked.removeListener(handler);
-            };
-
-            chrome.notifications.onButtonClicked.addListener(handler);
-            resolve(createdId);
-        });
-    });
+        notifications.onButtonClicked.addListener(handler);
+        return createdId;
+    } catch (error) {
+        console.error('Create notification error:', error);
+        throw error;
+    }
 };
 
 export function getSelectionInfo(info, tab, callback) {
-    chrome.scripting.executeScript({
+    xbrowser.scripting.executeScript({
         target: { tabId: tab.id },
         function: () => getSelection().toString()
     }, function (response) {
         var result = response[0].result;
         var selection = info.selectionText;
 
-        if (!chrome.runtime.lastError && result.length > 0) {
+        if (!xbrowser.runtime.lastError && result.length > 0) {
             selection = result[0];
         }
 
