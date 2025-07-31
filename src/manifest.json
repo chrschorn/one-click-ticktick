@@ -5,7 +5,13 @@
   "version": "1.4.2",
   "background": {
     "service_worker": "/service-worker.js",
+    "scripts": ["/service-worker.js"],
     "type": "module"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "one-click-ticktick@firefox-addon.org"
+    }
   },
   "action": {
     "default_icon": {
