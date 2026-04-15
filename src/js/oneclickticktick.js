@@ -107,12 +107,17 @@ export async function oneClickTickTick(tab, contextInfo) {
             title: "TickTick Task Created",
             message: 'Title: ' + plainTitle,
             iconUrl: "/icons/icon256.png",
-            type: "basic",
-            buttons: [
+            type: "basic"
+        };
+
+        // Firefox doesn't support notification buttons
+        const isFirefox = typeof browser !== 'undefined';
+        if (!isFirefox) {
+            newNotification.buttons = [
                 { title: 'Show Task...' },
                 { title: 'Delete Task' }
-            ]
-        };
+            ];
+        }
 
         notification = createNotification(null, newNotification, task);
     }
@@ -196,19 +201,23 @@ function createNotification(notificationId, options, taskPromise) {
     });
 };
 
-export function getSelectionInfo(info, tab, callback) {
-    chrome.scripting.executeScript({
-        target: { tabId: tab.id },
-        function: () => getSelection().toString()
-    }, function (response) {
+export async function getSelectionInfo(info, tab, callback) {
+    try {
+        var response = await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            func: () => getSelection().toString()
+        });
         var result = response[0].result;
         var selection = info.selectionText;
 
-        if (!chrome.runtime.lastError && result.length > 0) {
-            selection = result[0];
+        if (result && result.length > 0) {
+            selection = result;
         }
 
         selection = info.selectionText.replace(/(\r\n|\n|\r)/gm, "\n\n");
         callback(selection);
-    });
+    } catch (error) {
+        console.log("getSelectionInfo error:", error);
+        callback(info.selectionText.replace(/(\r\n|\n|\r)/gm, "\n\n"));
+    }
 };

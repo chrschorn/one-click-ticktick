@@ -1,8 +1,8 @@
 import {storage} from '/js/store.js';
 
 export const ticktickApi = {
-    clientId: 'TF8YKgsK67BA1htYrS',
-    clientSecret: '&U2rl3Ci1(hl(zS!DVC6Dt^$#&v2cO07',
+    clientId: 'sKa9CL86UdKtqAi7up',
+    clientSecret: '8dV7l@3H%Px46(%$8uD)yR!xRPrJD&HU',
     authorized: async function() {
         let token = (await storage.get('token')).token;
         return !!token;
@@ -34,7 +34,13 @@ export const ticktickApi = {
     },
     logout: function() {
         return new Promise((resolve, reject) => {
-            storage.remove('token').then(() => chrome.identity.clearAllCachedAuthTokens(() => { resolve() }));
+            storage.remove('token').then(() => {
+                if (chrome.identity && chrome.identity.clearAllCachedAuthTokens) {
+                    chrome.identity.clearAllCachedAuthTokens(() => { resolve() });
+                } else {
+                    resolve();
+                }
+            });
         });
     },
     login: function() {
