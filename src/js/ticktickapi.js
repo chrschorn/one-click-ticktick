@@ -1,8 +1,8 @@
 import {storage} from '/js/store.js';
 
 export const ticktickApi = {
-    clientId: 'sKa9CL86UdKtqAi7up',
-    clientSecret: '8dV7l@3H%Px46(%$8uD)yR!xRPrJD&HU',
+    clientId: 'TF8YKgsK67BA1htYrS',
+    clientSecret: '&U2rl3Ci1(hl(zS!DVC6Dt^$#&v2cO07',
     authorized: async function() {
         let token = (await storage.get('token')).token;
         return !!token;
