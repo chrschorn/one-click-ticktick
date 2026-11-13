@@ -34,7 +34,13 @@ export const ticktickApi = {
     },
     logout: function() {
         return new Promise((resolve, reject) => {
-            storage.remove('token').then(() => chrome.identity.clearAllCachedAuthTokens(() => { resolve() }));
+            storage.remove('token').then(() => {
+                if (chrome.identity && chrome.identity.clearAllCachedAuthTokens) {
+                    chrome.identity.clearAllCachedAuthTokens(() => { resolve() });
+                } else {
+                    resolve();
+                }
+            });
         });
     },
     login: function() {

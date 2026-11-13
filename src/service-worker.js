@@ -2,7 +2,8 @@ import {storage} from '/js/store.js';
 import {ticktickApi} from '/js/ticktickapi.js';
 import {oneClickTickTick, getSelectionInfo} from '/js/oneclickticktick.js';
 
-if ('serviceWorker' in navigator) {
+// Only register service worker in Chrome; Firefox background scripts don't need this
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker) {
     navigator.serviceWorker.register('/service-worker.js')
     .then(function(registration) {
       console.log('Registration successful, scope is:', registration.scope);
@@ -27,7 +28,7 @@ chrome.runtime.onInstalled.addListener(function() {
     chrome.contextMenus.create({
         id: 'OneClickTickTick',
         title: "Send page to TickTick",
-        contexts: ["page", "frame", "link", "editable", "video", "audio", "browser_action", "page_action", "image"]}
+        contexts: ["page", "frame", "link", "editable", "video", "audio", "action", "image"]}
     );
     chrome.contextMenus.create({
         id: 'OneClickTickTick' + 'Selection',
